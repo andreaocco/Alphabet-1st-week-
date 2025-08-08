@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alphabet Click Game</title>
+  <style>
+    :root{
+      --blue:#0b63ff;
+      --blue-dark:#073e9a;
+      --yellow:#ffd400;
+      --white:#ffffff;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--white);
+      background:
+        radial-gradient(1200px 600px at 15% 10%, rgba(255,212,0,.25), transparent 60%),
+        radial-gradient(1000px 800px at 85% 90%, rgba(11,99,255,.25), transparent 60%),
+        linear-gradient(160deg, var(--blue) 0%, #1c86ff 40%, #69a9ff 100%);
+      display:grid;
+      place-items:center;
+    }
+    .app{
+      width:min(900px, 92vw);
+      background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.06));
+      border:2px solid rgba(255,255,255,.25);
+      border-radius:24px;
+      box-shadow: 0 20px 60px rgba(0,0,0,.25);
+      padding: clamp(20px, 3vw, 40px);
+    }
+    header{
+      display:flex;align-items:center;justify-content:space-between;gap:16px;
+      margin-bottom: 8px;
+    }
+    .badge{
+      font-weight:700; letter-spacing:.06em; text-transform:uppercase; font-size:12px;
+      color: var(--blue);
+      background: linear-gradient(180deg, #fff, #eaf1ff);
+      border:1px solid #d3e2ff; border-radius:999px; padding:6px 12px;
+    }
+    .title{font-size:clamp(18px,2.2vw,26px); font-weight:800;}
+
+    .stage{
+      display:grid; place-items:center; text-align:center;
+      min-height: 48vh; border-radius:20px; margin: 10px 0 20px;
+      background:
+        radial-gradient(800px 300px at 20% 10%, rgba(255,212,0,.18), transparent 60%),
+        linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,0));
+      border: 1px solid rgba(255,255,255,.2);
+    }
+
+    .letter{
+      font-weight: 900;
+      line-height: 1;
+      display:flex; gap: clamp(12px, 2vw, 22px);
+      align-items: baseline; justify-content:center;
+      text-shadow: 0 6px 24px rgba(0,0,0,.25);
+    }
+    .letter .upper{ font-size: clamp(120px, 18vw, 260px); color: var(--white);}
+    .letter .lower{ font-size: clamp(80px, 10vw, 160px); color: var(--yellow);}
+
+    .controls{display:flex; gap:12px; justify-content:center;}
+    button{
+      appearance:none; border:none; cursor:pointer; font-weight:800;
+      padding:14px 22px; border-radius:14px; font-size:16px;
+      transition: transform .06s ease, box-shadow .06s ease, background .2s ease;
+    }
+    .btn-primary{
+      color: var(--blue);
+      background: linear-gradient(180deg, #fff, #eef4ff);
+      box-shadow: 0 8px 16px rgba(0,0,0,.2), inset 0 -2px 0 rgba(0,0,0,.05);
+    }
+    .btn-primary:hover{ transform: translateY(-1px);}
+    .btn-primary:active{ transform: translateY(1px);}
+
+    .muted{opacity:.8; font-size:14px; text-align:center; margin-top:8px}
+
+    .finished{
+      display:none; text-align:center; padding: 40px 0;
+    }
+    .finished h2{font-size: clamp(28px, 3vw, 40px); margin:0 0 10px}
+    .finished p{opacity:.9; margin:0 0 16px}
+
+    .hidden{display:none !important}
+  </style>
+</head>
+<body>
+  <main class="app" role="main">
+    <header>
+      <span class="badge">A–Z · Random · No repeats</span>
+      <div class="title">Alphabet Click Game</div>
+    </header>
+
+    <section id="stage" class="stage" aria-live="polite" aria-atomic="true">
+      <div id="letterWrap" class="letter" aria-label="Current letter">
+        <span class="upper">A</span>
+        <span class="lower">a</span>
+      </div>
+      <div id="finished" class="finished">
+        <h2>Finished!</h2>
+        <p>You revealed all 26 letters.</p>
+        <div class="controls">
+          <button id="replayBtn" class="btn-primary" type="button">Replay</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="controls">
+      <button id="startBtn" class="btn-primary" type="button">Start</button>
+      <button id="nextBtn" class="btn-primary hidden" type="button">Next Letter</button>
+    </div>
+    <div class="muted">Colors: blue · white · yellow · Desktop-first</div>
+  </main>
+
+  <script>
+    const letterWrap = document.getElementById('letterWrap');
+    const finished = document.getElementById('finished');
+    const startBtn = document.getElementById('startBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const replayBtn = document.getElementById('replayBtn');
+
+    let order = [];
+    let index = 0;
+
+    function alphabet(){
+      return Array.from({length:26}, (_,i)=>String.fromCharCode(65+i));
+    }
+    function shuffle(arr){
+      for(let i=arr.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]]=[arr[j],arr[i]];
+      }
+      return arr;
+    }
+    function showLetter(ch){
+      letterWrap.innerHTML = `<span class="upper">${ch}</span><span class="lower">${ch.toLowerCase()}</span>`;
+    }
+    function start(){
+      order = shuffle(alphabet());
+      index = 0;
+      finished.style.display = 'none';
+      letterWrap.style.display = 'flex';
+      showLetter(order[index]);
+      startBtn.classList.add('hidden');
+      nextBtn.classList.remove('hidden');
+    }
+    function next(){
+      index++;
+      if(index >= order.length){
+        // end
+        letterWrap.style.display = 'none';
+        finished.style.display = 'block';
+        nextBtn.classList.add('hidden');
+        startBtn.classList.add('hidden');
+      } else {
+        showLetter(order[index]);
+      }
+    }
+    function replay(){
+      start();
+    }
+
+    startBtn.addEventListener('click', start);
+    nextBtn.addEventListener('click', next);
+    replayBtn.addEventListener('click', replay);
+
+    // preload a first render (before clicking Start)
+    showLetter('A');
+  </script>
+</body>
+</html>
